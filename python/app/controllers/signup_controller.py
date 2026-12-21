@@ -1,7 +1,7 @@
 # Signup Controller
 from flask import Blueprint, render_template, request, redirect, url_for
-from app.utils.database import get_db
-from app.utils.auth import hash_password, validate_password, validate_username
+from utils.database import get_db
+from utils.auth import hash_password, validate_password, validate_username
 import psycopg2
 
 signup_bp = Blueprint('signup', __name__)

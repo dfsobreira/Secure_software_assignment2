@@ -1,6 +1,5 @@
 # Part 1 Controller
-from flask import Blueprint, render_template, request
-from app import logger
+from flask import Blueprint, render_template, request, current_app
 
 part1_bp = Blueprint('part1', __name__)
 
@@ -14,7 +13,7 @@ def login():
 @part1_bp.route("/part1_vulnerable", methods=['GET', 'POST'])
 def part1_vulnerable():
     """Handle part1 vulnerable endpoint"""
-    logger.info("---- part1_vulnerable ----")
+    current_app.logger.info("---- part1_vulnerable ----")
 
     if request.method == 'GET':
         password = request.args.get('v_password')
@@ -25,9 +24,9 @@ def part1_vulnerable():
         username = request.form['v_username']
         remember = request.form['v_remember']
 
-    logger.info("v_password  -> " + password)
-    logger.info("v_username  -> " + username)
-    logger.info("v_remember  -> " + remember)
+    current_app.logger.info("v_password  -> " + password)
+    current_app.logger.info("v_username  -> " + username)
+    current_app.logger.info("v_remember  -> " + remember)
 
     return "/part1_vulnerable "
 

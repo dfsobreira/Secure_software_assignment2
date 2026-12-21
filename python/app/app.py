@@ -1,6 +1,10 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
+import sys
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 from flask import Flask
 import logging
 
@@ -18,12 +22,12 @@ logger.setLevel(logging.DEBUG)
 logger.addHandler(handler)
 
 # Register Blueprints (Controllers)
-from app.controllers.home_controller import home_bp
-from app.controllers.signup_controller import signup_bp
-from app.controllers.part1_controller import part1_bp
-from app.controllers.part2_controller import part2_bp
-from app.controllers.part3_controller import part3_bp
-from app.controllers.demo_controller import demo_bp
+from controllers.home_controller import home_bp
+from controllers.signup_controller import signup_bp
+from controllers.part1_controller import part1_bp
+from controllers.part2_controller import part2_bp
+from controllers.part3_controller import part3_bp
+from controllers.demo_controller import demo_bp
 
 app.register_blueprint(home_bp)
 app.register_blueprint(signup_bp)
