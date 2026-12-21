@@ -4,9 +4,15 @@ from flask import Blueprint, render_template, request, current_app
 part1_bp = Blueprint('part1', __name__)
 
 
-@part1_bp.route("/part1.html", methods=['GET'])
+@part1_bp.route("/sign_in", methods=['GET'])
 def login():
-    """Render the part1/login page"""
+    """Render the login page"""
+    return render_template("part1.html")
+
+
+@part1_bp.route("/part1.html", methods=['GET'])
+def part1_html():
+    """Render the part1/login page (legacy route)"""
     return render_template("part1.html")
 
 

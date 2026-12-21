@@ -49,4 +49,4 @@ def sign_up():
     finally:
         conn.close()
 
-    return redirect(url_for('part1.login'))
+    return redirect('/sign_in')
