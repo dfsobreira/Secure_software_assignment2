@@ -19,12 +19,14 @@ logger.addHandler(handler)
 
 # Register Blueprints (Controllers)
 from app.controllers.home_controller import home_bp
+from app.controllers.signup_controller import signup_bp
 from app.controllers.part1_controller import part1_bp
 from app.controllers.part2_controller import part2_bp
 from app.controllers.part3_controller import part3_bp
 from app.controllers.demo_controller import demo_bp
 
 app.register_blueprint(home_bp)
+app.register_blueprint(signup_bp)
 app.register_blueprint(part1_bp)
 app.register_blueprint(part2_bp)
 app.register_blueprint(part3_bp)
