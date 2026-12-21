@@ -10,7 +10,10 @@ import logging
 
 # Initialize Flask app
 app = Flask(__name__)
-app.secret_key = 'your-secret-key-here-change-in-production'
+# Signs the session cookie (used by flash messages). Loaded from .env via docker-compose.
+app.secret_key = os.environ.get('FLASK_SECRET_KEY')
+if not app.secret_key:
+    raise RuntimeError("FLASK_SECRET_KEY is not set. Create a .env file in the project root (see .env.example).")
 
 # Initialize logger
 handler = logging.StreamHandler()
