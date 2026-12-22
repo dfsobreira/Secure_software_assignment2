@@ -1,8 +1,6 @@
 # Database utilities
 import psycopg2
 
-PBKDF2_ITERATIONS = 600_000
-
 
 def get_db():
     """Get database connection"""
