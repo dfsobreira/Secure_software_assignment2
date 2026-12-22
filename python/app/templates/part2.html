@@ -73,7 +73,8 @@
             <br>
             <br>
 
-            <form action="/part2_correct">
+            <form method="post" action="/part2_correct">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <table  style="width: 500px ; background-color:#f19191" border="1" cellpadding="1" >
                     <thead>
                         <tr>
@@ -82,7 +83,7 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td><textarea style="width: 100%; height: 100px" placeholder="Enter Text" name="c_text" required></textarea>
+                            <td><textarea style="width: 100%; height: 100px" placeholder="Enter Text" name="c_text" maxlength="256" required></textarea>
                             </td>
                         </tr>
                         <tr>
@@ -90,7 +91,12 @@
                         </tr>
                     </tbody>
                 </table>
-            </form> 
+            </form>
+
+            {% if c_message %}
+                <!-- Autoescaped by Jinja -->
+                <p style="width: 500px">{{ c_message }}</p>
+            {% endif %}
 
             <br>
             <br>
@@ -98,7 +104,7 @@
             <table  style="width: 500px" border="1" cellpadding="1" >
                 <thead>
                     <tr>
-                        <th><b>Output Box - last {{ messages|length }} submissions</b></th>
+                        <th><b>Output Box (Vulnerable Form) - last {{ messages|length }} submissions</b></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -108,6 +114,31 @@
                                 <!-- VULN: stored text rendered unescaped, so a submission like
                                      <script>window.alert('Is it?')</script> executes on page load (stored XSS) -->
                                 <td>{{ message|safe }}</td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td><em>No submissions yet.</em></td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+
+            <br>
+            <br>
+
+            <table  style="width: 500px ; background-color:#f1f1f1" border="1" cellpadding="1" >
+                <thead>
+                    <tr>
+                        <th><b>Output Box (Correct Form) - last {{ messages|length }} submissions</b></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if messages %}
+                        {% for message in messages %}
+                            <tr>
+                                <!-- Autoescaped by Jinja: stored text is displayed, never executed -->
+                                <td>{{ message }}</td>
                             </tr>
                         {% endfor %}
                     {% else %}

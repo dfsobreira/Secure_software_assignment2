@@ -1,12 +1,16 @@
 # Part 2 Controller - Form that stores and displays text (Part 1.2)
 from flask import Blueprint, render_template, request, current_app, session
+import psycopg2
 from utils.database import get_db
-from utils.auth import login_required
+from utils.auth import login_required, is_valid_csrf_token
 
 part2_bp = Blueprint('part2', __name__)
 
-# Number of submissions shown in the output box.
+# Number of submissions shown in the output boxes.
 OUTPUT_BOX_SIZE = 4
+
+# Upper bound on accepted message length, so inputs match the database column.
+MAX_MESSAGE_LENGTH = 256
 
 
 def get_last_messages(conn, author):
@@ -19,17 +23,25 @@ def get_last_messages(conn, author):
     return [row[0] for row in cur.fetchall()]
 
 
+def render_part2(status=200, **context):
+    """Render the Part 1.2 page with the user's last submissions."""
+    try:
+        conn = get_db()
+        try:
+            messages = get_last_messages(conn, session['user'])
+        finally:
+            conn.close()
+    except psycopg2.Error:
+        current_app.logger.exception("Could not load messages")
+        messages = []
+    return render_template("part2.html", messages=messages, **context), status
+
+
 @part2_bp.route("/vulnerable_form", methods=['GET'])
 @login_required
 def vulnerable_form():
     """Render the Part 1.2 page (only for logged-in users)"""
-    author = session['user']
-    conn = get_db()
-    try:
-        messages = get_last_messages(conn, author)
-    finally:
-        conn.close()
-    return render_template("part2.html", messages=messages)
+    return render_part2()
 
 
 @part2_bp.route("/part2_vulnerable", methods=['GET', 'POST'])
@@ -62,15 +74,43 @@ def part2_vulnerable():
             conn.rollback()
             # VULN: database error and query shown to the user (helps error-based SQL injection).
             error = "Database error: " + str(e) + "<br>Query: " + query
-        messages = get_last_messages(conn, author)
     finally:
         conn.close()
 
-    return render_template("part2.html", messages=messages, v_message=error)
+    return render_part2(v_message=error)
 
 
-@part2_bp.route("/part2_correct", methods=['GET', 'POST'])
+@part2_bp.route("/part2_correct", methods=['POST'])
 @login_required
 def part2_correct():
-    """Handle part2 correct endpoint"""
-    return "/part2_correct"
+    """Part 1.2 - CORRECT form"""
+    author = session['user']
+    text = request.form.get('c_text', '').strip()
+
+    # CSRF: the form must carry this session's anti-CSRF token.
+    if not is_valid_csrf_token(request.form.get('csrf_token')):
+        current_app.logger.warning("Message rejected: missing or invalid CSRF token")
+        return render_part2(c_message="Your session expired. Please try again.", status=400)
+
+    # Server-side validation of length (the textarea's maxlength is not enforced on the client alone).
+    if not text:
+        return render_part2(c_message="Message cannot be empty.")
+    if len(text) > MAX_MESSAGE_LENGTH:
+        return render_part2(c_message="Message must be at most %d characters." % MAX_MESSAGE_LENGTH)
+
+    conn = get_db()
+    try:
+        cur = conn.cursor()
+        # Parameterized query: input is never part of the SQL text.
+        cur.execute("INSERT INTO messages (author, message) VALUES (%s, %s)", (author, text))
+        conn.commit()
+    except psycopg2.Error:
+        conn.rollback()
+        # Details go to the log only, never to the user. Content is not logged in plaintext.
+        current_app.logger.exception("Database error during message submission")
+        return render_part2(c_message="Submission failed. Please try again later.")
+    finally:
+        conn.close()
+
+    current_app.logger.info("Message submitted by %r", author)
+    return render_part2(c_message="Message submitted successfully.")
