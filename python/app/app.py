@@ -6,6 +6,7 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from flask import Flask
+from datetime import timedelta
 import logging
 
 # Initialize Flask app
@@ -14,6 +15,17 @@ app = Flask(__name__)
 app.secret_key = os.environ.get('FLASK_SECRET_KEY')
 if not app.secret_key:
     raise RuntimeError("FLASK_SECRET_KEY is not set. Create a .env file in the project root (see .env.example).")
+
+# Session cookie: not readable by JavaScript, not sent on cross-site POSTs,
+# and "Remember me" sessions expire after 7 days.
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE='Lax',
+    PERMANENT_SESSION_LIFETIME=timedelta(days=7),
+)
+
+from utils.auth import get_csrf_token
+app.jinja_env.globals['csrf_token'] = get_csrf_token
 
 # Initialize logger
 handler = logging.StreamHandler()
