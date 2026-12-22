@@ -1,5 +1,5 @@
 # Signup Controller
-from flask import Blueprint, render_template, request, redirect, url_for
+from flask import Blueprint, render_template, request, redirect, url_for, flash
 from utils.database import get_db
 from utils.auth import hash_password, validate_password, validate_username
 import psycopg2
@@ -49,4 +49,5 @@ def sign_up():
     finally:
         conn.close()
 
-    return redirect('/sign_in')
+    flash('Registration successful! Please log in.', 'success')
+    return redirect(url_for('part1.login'))
