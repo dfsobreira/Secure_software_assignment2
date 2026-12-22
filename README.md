@@ -22,6 +22,7 @@ In this repository you will find the supporting resources for Assignment 2 of ME
 - [**`php`**](php) - Source code of web application template in php with Docker container configured. Ready to run in docker-compose with PostgreSQL
   - [`htdocs/`](php/htdocs) folder is mounted for developing with container running
 - [**`interfaces`**](interfaces) - the html interfaces mentioned in the assignment description. Necessary html interfaces in case other language/framework is adopted.
+- [**`EXPLOITS.md`**](EXPLOITS.md) - guide to the vulnerabilities of the Part 1.2 vulnerable form, with ready-to-use exploits;
 - [**`docker-compose`**](.) - Files that start the demo Python, Java, NodeJS and php applications together with a PostgreSQL database;
 
 ## Requirements
