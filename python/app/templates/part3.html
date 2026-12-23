@@ -60,5 +60,15 @@
             {% if message %}<p style="color: red">{% if raw %}{{ message|safe }}{% else %}{{ message }}{% endif %}</p>{% endif %}
             {{ results_table(books, summaries, raw) }}
         </div>
+
+        <script>
+            // Keep searched values in the form
+            new URLSearchParams(location.search).forEach(function (value, name) {
+                document.getElementsByName(name).forEach(function (el) {
+                    if (el.type === 'radio') el.checked = (el.value === value);
+                    else el.value = value;
+                });
+            });
+        </script>
     </body>
 </html>
