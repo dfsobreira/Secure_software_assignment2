@@ -28,7 +28,7 @@ CREATE TABLE users (
 
 CREATE TABLE messages (
     message_id  SERIAL PRIMARY KEY,
-    author      VARCHAR( 32)   ,
+    author      VARCHAR( 16)   ,
     message     VARCHAR(256)    NOT NULL
 );
 
