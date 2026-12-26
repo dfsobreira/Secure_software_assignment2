@@ -97,6 +97,9 @@ def part2_correct():
         return render_part2(c_message="Message cannot be empty.")
     if len(text) > MAX_MESSAGE_LENGTH:
         return render_part2(c_message="Message must be at most %d characters." % MAX_MESSAGE_LENGTH)
+    # PostgreSQL text can't contain NUL; psycopg2 raises ValueError (not psycopg2.Error) for it.
+    if '\x00' in text:
+        return render_part2(c_message="Message contains invalid characters.")
 
     try:
         conn = get_db()
