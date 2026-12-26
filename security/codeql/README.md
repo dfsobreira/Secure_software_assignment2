@@ -51,6 +51,18 @@ codeql database analyze db \
 (Not yet run locally in this environment — the CLI was not installed here;
 see "Confirmed limits" for what the CI run still needs to show.)
 
+## First CI run results (PR #11, main-state code)
+
+The workflow's first run on PR #11 evaluated all 52 `security-extended` queries
+on a full Python database (including `SqlInjection.ql`, CWE-089) and reported a
+**single** result: `py/flask-debug` in `python/app/app.py:61`. The tainted SQL
+query at `python/app/controllers/part1_controller.py:46` (user input
+concatenated into a psycopg2 `cursor.execute` argument) — which Semgrep flags
+with both `p/sql-injection` and `p/flask` — produced no CodeQL alert. This is
+an empirical confirmation that CodeQL does not model that psycopg2 sink/flow
+out of the box; it is one of the false negatives discussed in the report
+(no custom queries/models were written to compensate, by design).
+
 ## Confirmed limits (relevant for the TP/FP/FN analysis)
 
 - **Jinja templates are not analyzed.** CodeQL's Python extraction covers
