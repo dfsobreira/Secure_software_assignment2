@@ -98,19 +98,20 @@ def part2_correct():
     if len(text) > MAX_MESSAGE_LENGTH:
         return render_part2(c_message="Message must be at most %d characters." % MAX_MESSAGE_LENGTH)
 
-    conn = get_db()
     try:
-        cur = conn.cursor()
-        # Parameterized query: input is never part of the SQL text.
-        cur.execute("INSERT INTO messages (author, message) VALUES (%s, %s)", (author, text))
-        conn.commit()
+        conn = get_db()
+        try:
+            cur = conn.cursor()
+            # Parameterized query: input is never part of the SQL text.
+            cur.execute("INSERT INTO messages (author, message) VALUES (%s, %s)", (author, text))
+            conn.commit()
+        finally:
+            conn.close()  # also rolls back if the commit was not reached
     except psycopg2.Error:
-        conn.rollback()
-        # Details go to the log only, never to the user. Content is not logged in plaintext.
+        # Includes connection failures. Details go to the log only, never to the user.
+        # Content is not logged in plaintext.
         current_app.logger.exception("Database error during message submission")
         return render_part2(c_message="Submission failed. Please try again later.")
-    finally:
-        conn.close()
 
     current_app.logger.info("Message submitted by %r", author)
     return render_part2(c_message="Message submitted successfully.")
