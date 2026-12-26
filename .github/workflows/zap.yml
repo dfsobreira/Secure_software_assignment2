@@ -1,0 +1,91 @@
+name: OWASP ZAP dynamic scan
+
+# Part 2.1: dynamic testing tool (OWASP ZAP baseline scan) integrated into CI.
+# The app and the database are started with docker-compose, then the ZAP
+# baseline scanner runs against them from a container attached to the same
+# compose network. Findings are expected (the assignment ships intentional
+# "VULN" code), so findings never fail the job; only real ZAP errors do.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Fixed project name so the compose network name is deterministic.
+env:
+  COMPOSE_PROJECT_NAME: ss2
+
+jobs:
+  zap-baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Create .env for docker-compose
+        # .env is gitignored; CI generates its own secret key.
+        run: |
+          python3 - <<'EOF'
+          import secrets
+          with open('.env', 'w') as f:
+              f.write('FLASK_SECRET_KEY=' + secrets.token_hex(32) + '\n')
+          EOF
+
+      - name: Start the application
+        run: |
+          docker compose -f docker-compose-python-psql.yml up -d --build
+
+      - name: Wait for the application to answer
+        run: |
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/ || true)
+            if [ "$code" = "200" ]; then
+              echo "App is up (HTTP $code)"
+              exit 0
+            fi
+            echo "waiting for app (HTTP $code), attempt $i/30"
+            sleep 5
+          done
+          docker compose -f docker-compose-python-psql.yml logs web
+          echo "App did not come up in time" >&2
+          exit 1
+
+      - name: Run ZAP baseline scan
+        # ZAP runs on the compose network and targets the web container by
+        # service name, so no published port is needed.
+        # Exit codes: 0 = clean, 1 = findings (kept, job passes),
+        # 2 = ZAP warnings only (kept), 3 = no alerts from the scan (kept),
+        # >= 4 = real ZAP errors (job fails).
+        run: |
+          mkdir -p zap-results
+          chmod 777 zap-results
+          set +e
+          docker run --rm --network ss2_default \
+            -v "$PWD/zap-results:/zap/wrk:rw" \
+            zaproxy/zap-stable:latest@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
+            zap-baseline.py \
+            -t http://web:5000 \
+            -J zap-results.json -r zap-report.html -w zap-report.md \
+            -a
+          code=$?
+          set -e
+          echo "zap-baseline exit code: $code"
+          if [ "$code" -ge 4 ]; then
+            echo "ZAP reported real errors" >&2
+            exit 1
+          fi
+
+      - name: Upload results as workflow artifact
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: zap-results
+          path: |
+            zap-results/zap-results.json
+            zap-results/zap-report.html
+            zap-results/zap-report.md
+          if-no-files-found: error
