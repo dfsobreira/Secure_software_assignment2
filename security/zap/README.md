@@ -11,10 +11,10 @@ done on real results.
 
 | Choice | Why |
 | --- | --- |
-| **Full scan** (`zap-full-scan.py`) | Spider (logged in, see below) plus **active scan**: every form field the spider finds is attacked with SQL injection and XSS payloads, so the intentional "VULN" code is actually detected. Covers all pages of Exercise 1: `/`, `/sign_in` (login forms), `/vulnerable_form`, `/part3.html`, `/sign_up`. |
+| **Full scan** (`zap-full-scan.py`) | Spider (logged in, see below) plus **active scan**: every form field the spider finds is attacked with SQL injection and XSS payloads, so the intentional "VULN" code is actually detected. Covers all pages of Exercise 1: `/`, `/sign_in` (login forms), `/vulnerable_form`, `/part3.html`, `/add_book` (extra feature), `/sign_up`. |
 | **Container runs on the compose network** | ZAP is dynamic, so it needs a live target. The workflow starts the app with the same `docker-compose-python-psql.yml` used locally and attaches the ZAP container to the compose network, targeting `http://web:5000` directly. |
 | **Reports: JSON + HTML + Markdown** | JSON feeds the TP/FP classification table; HTML is browsable; Markdown is diffable in PRs. |
-| **Vulnerable vs secure check** | `check_results.py` reads `zap-results.json` and fails the job unless SQL injection or XSS is found on every vulnerable endpoint (`/part1_vulnerable`, `/part2_vulnerable`, `/part3_vulnerable`) and on none of the secure ones (`/part1_correct`, `/part2_correct`, `/part3_correct`). |
+| **Vulnerable vs secure check** | `check_results.py` reads `zap-results.json` and fails the job unless SQL injection or XSS is found on every vulnerable endpoint (`/part1_vulnerable`, `/part2_vulnerable`, `/part3_vulnerable`, `/add_book_vulnerable`) and on none of the secure ones (`/part1_correct`, `/part2_correct`, `/part3_correct`, `/add_book_correct`). |
 | **Exit codes** | 0 (clean), 1 (FAILs) and 2 (WARNs) mean the scan ran; the check above decides. Exit code >= 3 means ZAP itself failed (invalid options, target unreachable) and fails the job. |
 
 The check counts SQL injection and reflected/stored XSS alerts. DOM-based XSS
@@ -24,7 +24,9 @@ page also holds the vulnerable form, so it can show up on `/part3_correct` too.
 Part 1.2 shows only the output box of the form that was submitted (like Part
 1.3), so the response to the secure form never contains the vulnerable box.
 When both boxes were shown, a script sent through the secure form ran in the
-vulnerable one and ZAP flagged `/part2_correct` for XSS.
+vulnerable one and ZAP flagged `/part2_correct` for XSS. Add Book works the
+same way: the response to the secure form shows only the correct catalog
+summary (opening `/add_book` shows the vulnerable one, the second-order sink).
 
 Also reported (passive rules): missing Content Security Policy and other
 security headers, missing anti-CSRF tokens on sign up, and sensitive
@@ -41,7 +43,8 @@ Input values (Part 2.2): by default ZAP fills every field with the text `ZAP`.
 In the Part 1.3 search that breaks the query (`price >= ZAP`), so the page only
 shows a database error and ZAP misses the reflected XSS. The `formhandler`
 rules give the price and year fields valid numbers, so the search runs and the
-XSS is detected.
+XSS is detected. The Add Book price fields get a number too, otherwise the
+insert fails and the stored category never reaches the second-order sink.
 
 These options live in [`zap-options.prop`](zap-options.prop), loaded with
 `-configfile`; only the session cookie value, which changes every run, is

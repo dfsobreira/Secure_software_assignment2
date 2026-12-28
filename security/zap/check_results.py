@@ -8,8 +8,8 @@ import json
 import sys
 from urllib.parse import urlparse
 
-VULNERABLE = ['/part1_vulnerable', '/part2_vulnerable', '/part3_vulnerable']
-SECURE = ['/part1_correct', '/part2_correct', '/part3_correct']
+VULNERABLE = ['/part1_vulnerable', '/part2_vulnerable', '/part3_vulnerable', '/add_book_vulnerable']
+SECURE = ['/part1_correct', '/part2_correct', '/part3_correct', '/add_book_correct']
 
 # Attack alerts that prove an injection. DOM XSS is left out: ZAP reports it
 # on the page, not the form, and every page also holds the vulnerable form.

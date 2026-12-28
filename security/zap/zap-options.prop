@@ -13,7 +13,7 @@ replacer.full_list(0).matchtype=REQ_HEADER
 replacer.full_list(0).matchstr=Cookie
 replacer.full_list(0).regex=false
 
-# Valid values for the numeric Part 1.3 fields (Part 2.2: help the tool).
+# Valid values for the numeric fields of Part 1.3 and Add Book (Part 2.2: help the tool).
 # With ZAP's default text value the query fails, and the error page hides the XSS.
 formhandler.fields.field(0).fieldId=v_pricemin
 formhandler.fields.field(0).value=1
@@ -39,3 +39,9 @@ formhandler.fields.field(6).enabled=true
 formhandler.fields.field(7).fieldId=c_sp_end_year
 formhandler.fields.field(7).value=2030
 formhandler.fields.field(7).enabled=true
+formhandler.fields.field(8).fieldId=v_price
+formhandler.fields.field(8).value=10
+formhandler.fields.field(8).enabled=true
+formhandler.fields.field(9).fieldId=c_price
+formhandler.fields.field(9).value=10
+formhandler.fields.field(9).enabled=true
