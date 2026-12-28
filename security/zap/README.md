@@ -1,6 +1,6 @@
 # OWASP ZAP dynamic scan
 
-Dynamic analysis (OWASP ZAP Community Edition, baseline scan) for Assignment 2,
+Dynamic analysis (OWASP ZAP Community Edition, active scan) for Assignment 2,
 Part 2.1/2.2. ZAP is the *testing-based* detector required by Part 2.1
 (complementing the static analysis tools Semgrep and CodeQL, which have their
 own PRs and pipelines). Findings are intentionally kept raw — the intentional
@@ -11,24 +11,41 @@ done on real results.
 
 | Choice | Why |
 | --- | --- |
-| **Baseline scan** (`zap-baseline.py`) | Passive crawl of every reachable page (logged in, see below); fast, fully unattended, and runs in CI without an interactive proxy. Covers all pages of Exercise 1: `/`, `/sign_in` (login forms), `/part2.html`, `/part3.html`, `/sign_up`. |
+| **Full scan** (`zap-full-scan.py`) | Spider (logged in, see below) plus **active scan**: every form field the spider finds is attacked with SQL injection and XSS payloads, so the intentional "VULN" code is actually detected. Covers all pages of Exercise 1: `/`, `/sign_in` (login forms), `/vulnerable_form`, `/part3.html`, `/sign_up`. |
 | **Container runs on the compose network** | ZAP is dynamic, so it needs a live target. The workflow starts the app with the same `docker-compose-python-psql.yml` used locally and attaches the ZAP container to the compose network, targeting `http://web:5000` directly. |
 | **Reports: JSON + HTML + Markdown** | JSON feeds the TP/FP classification table; HTML is browsable; Markdown is diffable in PRs. |
-| **No fail on findings** | Findings are expected (intentional "VULN" code). Exit codes 0 (clean), 1 (FAILs) and 2 (WARNs) mean the scan ran, so the job passes. Exit code >= 3 means ZAP itself failed (invalid options, target unreachable) and fails the job. |
+| **Vulnerable vs secure check** | `check_results.py` reads `zap-results.json` and fails the job unless SQL injection or XSS is found on every vulnerable endpoint (`/part1_vulnerable`, `/part2_vulnerable`, `/part3_vulnerable`) and on none of the secure ones (`/part1_correct`, `/part2_correct`, `/part3_correct`). |
+| **Exit codes** | 0 (clean), 1 (FAILs) and 2 (WARNs) mean the scan ran; the check above decides. Exit code >= 3 means ZAP itself failed (invalid options, target unreachable) and fails the job. |
 
-The baseline is **passive only**: it spiders the app and inspects the
-responses, but never sends attack payloads. Alerts relevant to this app:
-missing Content Security Policy and other security headers, cookies without
-HttpOnly/Secure flags, missing anti-CSRF tokens, autocomplete on password
-fields and session ID in URL rewrite. It does **not** detect the SQL injection
-or XSS in the "VULN" code; that would need an active (full) scan.
+The check counts SQL injection and reflected/stored XSS alerts. DOM-based XSS
+is left out: ZAP reports it on the page it started from, and every Part 1.3
+page also holds the vulnerable form, so it can show up on `/part3_correct` too.
+
+Part 1.2 shows only the output box of the form that was submitted (like Part
+1.3), so the response to the secure form never contains the vulnerable box.
+When both boxes were shown, a script sent through the secure form ran in the
+vulnerable one and ZAP flagged `/part2_correct` for XSS.
+
+Also reported (passive rules): missing Content Security Policy and other
+security headers, missing anti-CSRF tokens on sign up, and sensitive
+information in the URL (the vulnerable login sends the password with GET).
 
 Authentication: Part 1.2 and 1.3 are behind login. Before the scan, the
 workflow signs up a `zapuser` account, logs in through the GET login form and
-passes the session cookie to ZAP with a `replacer` rule (`-z`), so every
-request ZAP sends is logged in and the protected pages are scanned too.
-`/logout` is excluded (`globalexcludeurl`): otherwise the spider submits the
-logout form and ZAP switches to the logged-out cookie the app sends back.
+passes the session cookie to ZAP with a `replacer` rule, so every request ZAP
+sends is logged in and the protected pages are scanned too. `/logout` is
+excluded (`globalexcludeurl`): otherwise the spider submits the logout form and
+ZAP switches to the logged-out cookie the app sends back.
+
+Input values (Part 2.2): by default ZAP fills every field with the text `ZAP`.
+In the Part 1.3 search that breaks the query (`price >= ZAP`), so the page only
+shows a database error and ZAP misses the reflected XSS. The `formhandler`
+rules give the price and year fields valid numbers, so the search runs and the
+XSS is detected.
+
+These options live in [`zap-options.prop`](zap-options.prop), loaded with
+`-configfile`; only the session cookie value, which changes every run, is
+passed on the command line.
 
 ## Reproduce locally
 
@@ -52,10 +69,11 @@ SESSION=$(awk '$6=="session"{print $7}' cookies.txt)
 mkdir -p zap-results && chmod 777 zap-results
 docker run --rm --network ss2_default \
   -v "$PWD/zap-results:/zap/wrk:rw" \
+  -v "$PWD/security/zap/zap-options.prop:/zap/zap-options.prop:ro" \
   zaproxy/zap-stable:latest \
-  zap-baseline.py -t http://web:5000 \
+  zap-full-scan.py -t http://web:5000 \
   -J zap-results.json -r zap-report.html -w zap-report.md -a \
-  -z "-config globalexcludeurl.url_list.url(0).regex=.*/logout.* -config globalexcludeurl.url_list.url(0).description=logout -config globalexcludeurl.url_list.url(0).enabled=true -config replacer.full_list(0).description=auth -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Cookie -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=session=${SESSION}"
+  -z "-configfile /zap/zap-options.prop -config replacer.full_list(0).replacement=session=${SESSION}"
 ```
 
 If the app is already running (`docker ps` shows `web` and `db`), step 1 fails
@@ -66,14 +84,24 @@ as is, and run step 3 on the running app's network instead:
 mkdir -p zap-results && chmod 777 zap-results
 docker run --rm --network secure_software_assignment2_default \
   -v "$PWD/zap-results:/zap/wrk:rw" \
+  -v "$PWD/security/zap/zap-options.prop:/zap/zap-options.prop:ro" \
   zaproxy/zap-stable:latest \
-  zap-baseline.py -t http://web:5000 \
+  zap-full-scan.py -t http://web:5000 \
   -J zap-results.json -r zap-report.html -w zap-report.md -a \
-  -z "-config globalexcludeurl.url_list.url(0).regex=.*/logout.* -config globalexcludeurl.url_list.url(0).description=logout -config globalexcludeurl.url_list.url(0).enabled=true -config replacer.full_list(0).description=auth -config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER -config replacer.full_list(0).matchstr=Cookie -config replacer.full_list(0).regex=false -config replacer.full_list(0).replacement=session=${SESSION}"
+  -z "-configfile /zap/zap-options.prop -config replacer.full_list(0).replacement=session=${SESSION}"
 ```
 
 `secure_software_assignment2_default` is the network when the app was started
 from this folder without `-p`; `docker inspect web` shows it.
+
+The full scan takes several minutes. Then run the same check as CI:
+
+```sh
+python3 security/zap/check_results.py zap-results/zap-results.json
+```
+
+The active scan stores its attack payloads in the local database (Part 1.2
+messages); that is expected.
 
 All pages of the app are scanned; `readings/` and the PostgreSQL container are
 not targets (only the `web` service is exposed to ZAP).
@@ -81,7 +109,8 @@ not targets (only the `web` service is exposed to ZAP).
 ## Where to find the results
 
 - **Workflow runs**: GitHub → repository → *Actions* → "OWASP ZAP dynamic scan".
-  Findings do **not** fail the job; a ZAP failure (exit code >= 3) does.
+  The job fails if the vulnerable/secure check fails or ZAP itself fails
+  (exit code >= 3). The check prints one OK/FAIL line per endpoint.
   Each run also prints the alert summary in the job log.
 - **Artifacts**: each run uploads the artifact `zap-results` with
   `zap-results.json`, `zap-report.html` and `zap-report.md`.
