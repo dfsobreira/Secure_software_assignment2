@@ -1,2 +1,4 @@
 # Local secrets
 .env
+# Local ZAP scan results
+zap-results/
