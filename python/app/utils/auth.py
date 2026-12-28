@@ -5,6 +5,10 @@ from flask import session, flash, redirect, url_for
 
 PBKDF2_ITERATIONS = 600_000
 
+MAX_USERNAME_LENGTH = 32  # size of users.username
+# New accounts are limited to the size of messages.author, so every user can submit messages.
+MAX_SIGNUP_USERNAME_LENGTH = 16
+
 # Brute-force protection: after MAX_FAILED_LOGINS failures for a username,
 # further attempts are refused until LOCKOUT_SECONDS have passed since the first failure.
 MAX_FAILED_LOGINS = 5
@@ -96,8 +100,8 @@ def validate_password(password: str) -> bool:
     return True, ""
 
 
-def validate_username(username: str) -> bool:
+def validate_username(username: str, max_length: int = MAX_USERNAME_LENGTH) -> tuple:
     """Validate username meets requirements"""
-    if not username or len(username) > 32:
-        return False, "Username must be 1-32 characters."
+    if not username or len(username) > max_length:
+        return False, f"Username must be 1-{max_length} characters."
     return True, ""
