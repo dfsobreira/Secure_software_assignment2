@@ -15,7 +15,7 @@ SEARCH_FIELDS = {
 }
 MATCH_MODES = {'any', 'all', 'phrase'}
 DATE_RANGES = {'-1', '7', '14', '30', '60', '90', '180', '365', '730'}
-PAGE_SIZES = {'5', '10', '25', '50'}
+PAGE_SIZES = {'5', '10', '25', '50', '100'}
 ORDER_BY = {'0': 'recomendation DESC', '1': 'book_date DESC'}
 MAX_PRICE = Decimal('999999.99')
 
@@ -29,6 +29,8 @@ def _text(args, name, max_len):
     value = args.get(name, '').strip()
     if len(value) > max_len:
         raise SearchError(f"{name} is too long.")
+    if '\x00' in value:
+        raise SearchError(f"{name} contains an invalid character.")
     return value or None
 
 
@@ -61,7 +63,7 @@ def _date(args, prefix):
         return None
     try:
         return date(*(int(p) for p in parts))
-    except ValueError:
+    except (ValueError, OverflowError):
         raise SearchError("Invalid date.")
 
 
