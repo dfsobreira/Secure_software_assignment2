@@ -12,6 +12,7 @@
 # So a category stored earlier (e.g. "x' UNION SELECT password FROM users --")
 # lies dormant in the table and then executes on a LATER request, when some other
 # user simply opens the page. Every weakness is marked VULN.
+from decimal import Decimal, InvalidOperation
 from flask import Blueprint, render_template, request, current_app, session
 import psycopg2
 from utils.database import get_db
@@ -90,23 +91,18 @@ def correct_summary():
     return rows
 
 
-def render_page(status=200, **context):
-    """Render the Add Book page with both catalog summaries."""
+def render_page(summary, status=200, **context):
+    """Render the Add Book page with one catalog summary (vulnerable_summary or correct_summary)."""
     try:
-        vuln = vulnerable_summary()
+        rows = summary()
     except psycopg2.Error:
-        current_app.logger.exception("Vulnerable summary failed")
-        vuln = []
-    try:
-        safe = correct_summary()
-    except psycopg2.Error:
-        current_app.logger.exception("Correct summary failed")
-        safe = []
+        current_app.logger.exception("Catalog summary failed")
+        rows = []
     return render_template(
         "addbook.html",
         categories=CATEGORIES,
-        vuln_summary=vuln,
-        safe_summary=safe,
+        summary=rows,
+        raw=summary is vulnerable_summary,
         **context,
     ), status
 
@@ -117,8 +113,8 @@ def render_page(status=200, **context):
 
 @addbook_bp.route("/add_book", methods=['GET'])
 def add_book():
-    """Render the Add Book page (both forms + both catalog summaries)."""
-    return render_page()
+    """Render the Add Book page (both forms + the vulnerable catalog summary)."""
+    return render_page(vulnerable_summary)
 
 
 @addbook_bp.route("/add_book_vulnerable", methods=['GET', 'POST'])
@@ -153,7 +149,7 @@ def add_book_vulnerable():
         finally:
             conn.close()
 
-    return render_page(v_message=error)
+    return render_page(vulnerable_summary, v_message=error)
 
 
 @addbook_bp.route("/add_book_correct", methods=['POST'])
@@ -163,7 +159,7 @@ def add_book_correct():
     # CSRF: the form must carry this session's anti-CSRF token.
     if not is_valid_csrf_token(request.form.get('csrf_token')):
         current_app.logger.warning("Add book rejected: missing or invalid CSRF token")
-        return render_page(c_message="Your session expired. Please try again.", c_ok=False, status=400)
+        return render_page(correct_summary, c_message="Your session expired. Please try again.", c_ok=False, status=400)
 
     title = request.form.get('c_title', '').strip()
     authors = request.form.get('c_authors', '').strip()
@@ -171,20 +167,21 @@ def add_book_correct():
     price_raw = request.form.get('c_price', '').strip()
 
     if not title or len(title) > MAX_TITLE:
-        return render_page(c_message="Title is required (at most %d characters)." % MAX_TITLE, c_ok=False)
+        return render_page(correct_summary, c_message="Title is required (at most %d characters)." % MAX_TITLE, c_ok=False)
     if len(authors) > MAX_AUTHORS:
-        return render_page(c_message="Authors field is too long.", c_ok=False)
+        return render_page(correct_summary, c_message="Authors field is too long.", c_ok=False)
     if category and category not in CATEGORIES:
-        return render_page(c_message="Please choose a category from the list.", c_ok=False)
+        return render_page(correct_summary, c_message="Please choose a category from the list.", c_ok=False)
 
     price = None
     if price_raw:
         try:
-            price = round(float(price_raw), 2)
-        except ValueError:
-            return render_page(c_message="Price must be a number.", c_ok=False)
-        if price < 0 or price > MAX_PRICE:
-            return render_page(c_message="Price is out of range.", c_ok=False)
+            # Decimal matches NUMERIC(8,2), no float rounding
+            price = Decimal(price_raw).quantize(Decimal('0.01'))
+        except InvalidOperation:
+            return render_page(correct_summary, c_message="Price must be a number.", c_ok=False)
+        if not price.is_finite() or price < 0 or price > MAX_PRICE:
+            return render_page(correct_summary, c_message="Price is out of range.", c_ok=False)
 
     conn = get_db()
     try:
@@ -197,9 +194,9 @@ def add_book_correct():
     except psycopg2.Error:
         conn.rollback()
         current_app.logger.exception("Database error while adding a book")
-        return render_page(c_message="Could not add the book. Please try again later.", c_ok=False)
+        return render_page(correct_summary, c_message="Could not add the book. Please try again later.", c_ok=False)
     finally:
         conn.close()
 
     current_app.logger.info("Book added by %r", session.get('user'))
-    return render_page(c_message="Book added successfully.", c_ok=True)
+    return render_page(correct_summary, c_message="Book added successfully.", c_ok=True)

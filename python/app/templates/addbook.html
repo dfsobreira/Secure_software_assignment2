@@ -111,51 +111,28 @@
             <br>
             <hr style="width: 820px">
 
-            <table>
-                <tr>
-                    <td valign="top">
-
-                        <table style="width: 400px" border="1" cellpadding="3">
-                            <thead>
-                                <tr><th colspan="2"><b>Catalog summary (Vulnerable)</b></th></tr>
-                                <tr><th>Category</th><th>Most expensive title</th></tr>
-                            </thead>
-                            <tbody>
-                                {% for row in vuln_summary %}
-                                    <tr>
-                                        <!-- VULN: category and result rendered unescaped -->
-                                        <td>{{ row.category|safe }}</td>
-                                        <td>{{ row.featured|safe }}</td>
-                                    </tr>
-                                {% else %}
-                                    <tr><td colspan="2"><em>No books yet.</em></td></tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-
-                    </td>
-                    <td style="width: 40px"></td>
-                    <td valign="top">
-
-                        <table style="width: 400px" border="1" cellpadding="3">
-                            <thead>
-                                <tr><th colspan="2"><b>Catalog summary (Correct)</b></th></tr>
-                                <tr><th>Category</th><th>Most expensive title</th></tr>
-                            </thead>
-                            <tbody>
-                                {% for row in safe_summary %}
-                                    <tr>
-                                        <td>{{ row.category }}</td>
-                                        <td>{{ row.featured }}</td>
-                                    </tr>
-                                {% else %}
-                                    <tr><td colspan="2"><em>No books yet.</em></td></tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-
-                    </td>
-                </tr>
+            <!-- Only the summary of the submitted form is shown -->
+            <table style="width: 400px" border="1" cellpadding="3">
+                <thead>
+                    <tr><th colspan="2"><b>Catalog summary ({% if raw %}Vulnerable{% else %}Correct{% endif %})</b></th></tr>
+                    <tr><th>Category</th><th>Most expensive title</th></tr>
+                </thead>
+                <tbody>
+                    {% for row in summary %}
+                        <tr>
+                            {% if raw %}
+                                <!-- VULN: category and result rendered unescaped -->
+                                <td>{{ row.category|safe }}</td>
+                                <td>{{ row.featured|safe }}</td>
+                            {% else %}
+                                <td>{{ row.category }}</td>
+                                <td>{{ row.featured }}</td>
+                            {% endif %}
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="2"><em>No books yet.</em></td></tr>
+                    {% endfor %}
+                </tbody>
             </table>
 
             <br>
