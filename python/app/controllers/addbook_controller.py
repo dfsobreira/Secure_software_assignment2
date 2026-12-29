@@ -12,6 +12,7 @@
 # So a category stored earlier (e.g. "x' UNION SELECT password FROM users --")
 # lies dormant in the table and then executes on a LATER request, when some other
 # user simply opens the page. Every weakness is marked VULN.
+from decimal import Decimal, InvalidOperation
 from flask import Blueprint, render_template, request, current_app, session
 import psycopg2
 from utils.database import get_db
@@ -175,10 +176,11 @@ def add_book_correct():
     price = None
     if price_raw:
         try:
-            price = round(float(price_raw), 2)
-        except ValueError:
+            # Decimal matches NUMERIC(8,2), no float rounding
+            price = Decimal(price_raw).quantize(Decimal('0.01'))
+        except InvalidOperation:
             return render_page(correct_summary, c_message="Price must be a number.", c_ok=False)
-        if price < 0 or price > MAX_PRICE:
+        if not price.is_finite() or price < 0 or price > MAX_PRICE:
             return render_page(correct_summary, c_message="Price is out of range.", c_ok=False)
 
     conn = get_db()
