@@ -28,6 +28,7 @@
         -->
     </head>
     <body>
+        {% from "part2/results.html" import output_box %}
         <div align="center">
 
             <h1>Design and Development of Secure Software</h1>
@@ -42,112 +43,17 @@
             <br>
 
 
-            <form action="/part2_vulnerable">
-                <table  style="width: 500px ; background-color:#f1f1f1" border="1" cellpadding="1" >
-                    <thead>
-                        <tr>
-                            <th>
-                                <b>Part 2.0 - Vulnerable Form</b>
-
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><textarea style="width: 100%; height: 100px" placeholder="Enter Text" name="v_text" required></textarea>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td align="right"><button type="submit">Submit</button></td>
-                        </tr>
-                    </tbody>
-                </table>
-
-            </form> 
-
-            {% if v_message %}
-                <!-- VULN: rendered without escaping (reflected XSS / database error disclosure) -->
-                <p style="width: 500px">{{ v_message|safe }}</p>
-            {% endif %}
+            {% include "part2/vulnerable_form.html" %}
 
             <br>
             <br>
 
-            <form method="post" action="/part2_correct">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <table  style="width: 500px ; background-color:#f19191" border="1" cellpadding="1" >
-                    <thead>
-                        <tr>
-                            <th><b>Part 2.1 - Correct Form</b></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><textarea style="width: 100%; height: 100px" placeholder="Enter Text" name="c_text" maxlength="256" required></textarea>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td align="right"><button type="submit">Submit</button></td>
-                        </tr>
-                    </tbody>
-                </table>
-            </form>
-
-            {% if c_message %}
-                <!-- Autoescaped by Jinja -->
-                <p style="width: 500px">{{ c_message }}</p>
-            {% endif %}
+            {% include "part2/secure_form.html" %}
 
             <br>
             <br>
 
-            <table  style="width: 500px" border="1" cellpadding="1" >
-                <thead>
-                    <tr>
-                        <th><b>Output Box (Vulnerable Form) - last {{ messages|length }} submissions</b></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% if messages %}
-                        {% for message in messages %}
-                            <tr>
-                                <!-- VULN: stored text rendered unescaped, so a submission like
-                                     <script>window.alert('Is it?')</script> executes on page load (stored XSS) -->
-                                <td>{{ message|safe }}</td>
-                            </tr>
-                        {% endfor %}
-                    {% else %}
-                        <tr>
-                            <td><em>No submissions yet.</em></td>
-                        </tr>
-                    {% endif %}
-                </tbody>
-            </table>
-
-            <br>
-            <br>
-
-            <table  style="width: 500px ; background-color:#f1f1f1" border="1" cellpadding="1" >
-                <thead>
-                    <tr>
-                        <th><b>Output Box (Correct Form) - last {{ messages|length }} submissions</b></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% if messages %}
-                        {% for message in messages %}
-                            <tr>
-                                <!-- Autoescaped by Jinja: stored text is displayed, never executed -->
-                                <td>{{ message }}</td>
-                            </tr>
-                        {% endfor %}
-                    {% else %}
-                        <tr>
-                            <td><em>No submissions yet.</em></td>
-                        </tr>
-                    {% endif %}
-                </tbody>
-            </table>
+            {{ output_box(messages, raw) }}
         </div>
     </body>
 </html>

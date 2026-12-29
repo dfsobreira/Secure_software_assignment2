@@ -2,3 +2,4 @@
 .env
 # Local ZAP scan results
 zap-results/
+cookies.txt
