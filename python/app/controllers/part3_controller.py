@@ -25,6 +25,7 @@ def part3_vulnerable():
     """VULNERABLE book search"""
     args = request.values
     sql = build_query_vulnerable(args)
+    # VULN: raw user input (inside the query) written to the log.
     current_app.logger.info("Vulnerable search: " + sql)
 
     # VULN: search term shown without escaping (reflected XSS)

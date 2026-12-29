@@ -58,6 +58,7 @@
                 </tr>
             </table>
 
+            {# VULN: with raw=True the message is rendered without escaping (reflected XSS / database error disclosure) #}
             {% if message %}<p style="color: red">{% if raw %}{{ message|safe }}{% else %}{{ message }}{% endif %}</p>{% endif %}
             {{ results_table(books, summaries, raw) }}
         </div>
