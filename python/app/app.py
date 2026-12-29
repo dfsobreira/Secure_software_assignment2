@@ -45,6 +45,7 @@ from controllers.part2_controller import part2_bp
 from controllers.part3_controller import part3_bp
 from controllers.addbook_controller import addbook_bp
 from controllers.demo_controller import demo_bp
+from controllers.twofa_controller import twofa_bp
 
 app.register_blueprint(home_bp)
 app.register_blueprint(signup_bp)
@@ -53,6 +54,7 @@ app.register_blueprint(part2_bp)
 app.register_blueprint(part3_bp)
 app.register_blueprint(addbook_bp)
 app.register_blueprint(demo_bp)
+app.register_blueprint(twofa_bp)
 
 # Make logger available to controllers
 app.logger = logger
