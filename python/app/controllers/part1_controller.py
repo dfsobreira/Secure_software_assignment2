@@ -6,6 +6,7 @@ from utils.auth import (
     verify_password, burn_hash_time, validate_username,
     is_locked_out, record_failed_login, clear_failed_logins, is_valid_csrf_token,
 )
+from controllers.twofa_controller import start_pending_login
 
 part1_bp = Blueprint('part1', __name__)
 
@@ -97,7 +98,9 @@ def part1_correct():
     try:
         cur = conn.cursor()
         # Parameterized query: input is never part of the SQL text.
-        cur.execute("SELECT username, password, salt FROM users WHERE username = %s", (username,))
+        # row[3]: whether the user enabled 2FA
+        cur.execute("SELECT u.username, u.password, u.salt, t.username IS NOT NULL FROM users u "
+                    "LEFT JOIN user_totp t ON t.username = u.username WHERE u.username = %s", (username,))
         row = cur.fetchone()
     except psycopg2.Error:
         # Details go to the log only, never to the user.
@@ -117,6 +120,11 @@ def part1_correct():
         record_failed_login(username)
         current_app.logger.info("Failed login for %r", username)  # %r escapes newlines (no log forging)
         return result(LOGIN_FAILED)
+
+    # 2FA enabled: the password alone does not log in. The failure counter is kept
+    # until the code is right, so re-entering the password doesn't reset the lockout.
+    if row[3]:
+        return start_pending_login(row[0], remember)
 
     clear_failed_logins(username)
     session.clear()  # start a fresh session on login, dropping anything set before authentication
