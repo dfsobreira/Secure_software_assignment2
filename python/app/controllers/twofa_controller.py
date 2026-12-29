@@ -1,7 +1,7 @@
 # Two-factor authentication (TOTP, RFC 6238) for the CORRECT login (Part 1.1 challenge).
 # Works with any authenticator app (Microsoft Authenticator, Google Authenticator, ...).
 import time
-from flask import Blueprint, render_template, request, current_app, session
+from flask import Blueprint, render_template, request, current_app, session, redirect, url_for
 import psycopg2
 import pyotp
 import segno
@@ -104,7 +104,7 @@ def part1_2fa():
     session['user'] = username
     session.permanent = remember
     current_app.logger.info("Successful login with 2FA for %r", username)
-    return render_template("part1.html", c_message="Login successful. Welcome, " + username + "!", c_success=True)
+    return redirect(url_for('twofa.account'))  # PRG: a refresh doesn't resend the code
 
 
 @twofa_bp.route("/account", methods=['GET'])
