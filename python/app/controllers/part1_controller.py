@@ -63,6 +63,7 @@ def part1_vulnerable():
     elif not verify_password(password, row[2], row[1]):
         message = "Login failed: wrong password for user <b>" + username + "</b>."
     else:
+        # VULN: 2FA is never checked, so the password alone logs in to an account that enabled it.
         session['user'] = row[0]
         session.permanent = bool(remember)
         message = "Login successful. Welcome, <b>" + row[0] + "</b>!"

@@ -63,6 +63,15 @@ an empirical confirmation that CodeQL does not model that psycopg2 sink/flow
 out of the box; it is one of the false negatives discussed in the report
 (no custom queries/models were written to compensate, by design).
 
+**Update (later runs on `main`).** After Parts 1.2, 1.3 and the Add Book feature
+were merged, the `security-extended` suite reports the SQL injection too:
+`py/sql-injection` at `part1_controller.py:51`, `part2_controller.py:64` and
+`utils/book_search.py:174`, alongside `py/flask-debug` at `app.py:65`. The
+psycopg2 SQL-injection false negative above applied only to the first run, when
+most of the code did not yet exist; it is no longer a false negative. The
+remaining false negatives (XSS/CSRF in templates, and the Add Book second-order
+injection) are the ones discussed in the report.
+
 ## Confirmed limits (relevant for the TP/FP/FN analysis)
 
 - **Jinja templates are not analyzed.** CodeQL's Python extraction covers

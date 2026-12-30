@@ -7,10 +7,12 @@
                 {% for b in books %}
                     <tr>
                         {% for col in ['title', 'authors', 'category', 'price', 'book_date'] %}
+                            {# VULN: with raw=True stored book fields are rendered unescaped (stored XSS) #}
                             <td>{% if raw %}{{ b[col]|safe }}{% else %}{{ b[col] }}{% endif %}</td>
                         {% endfor %}
                     </tr>
                     {% if summaries %}
+                        {# VULN: with raw=True the stored description is rendered unescaped (stored XSS) #}
                         <tr><td colspan="5"><small>{% if raw %}{{ b.description|safe }}{% else %}{{ b.description }}{% endif %}</small></td></tr>
                     {% endif %}
                 {% endfor %}

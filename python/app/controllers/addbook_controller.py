@@ -125,6 +125,8 @@ def add_book_vulnerable():
     second order: the stored category is later concatenated into SQL by the catalog
     summary above. There is no validation and no CSRF token.
     """
+    # VULN: no CSRF token, and GET is accepted too, so a simple link can add a book.
+    # VULN: no validation of any field.
     data = request.values
     title = data.get('v_title', '')
     authors = data.get('v_authors', '')
